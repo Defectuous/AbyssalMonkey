@@ -32,21 +32,6 @@
                         "children": [
                             {
                                 "type": "button",
-                                "content": "Save Config",
-                                "width": 110,
-                                "height": 26,
-                                "margin": "4,0,0,0",
-                                "_dock": "right",
-                                "eventHandlers": {
-                                    "onPress": {
-                                        "type": "method",
-                                        "object": "AM_UI",
-                                        "method": "OnSave"
-                                    }
-                                }
-                            },
-                            {
-                                "type": "button",
                                 "content": "Stop (after run)",
                                 "width": 110,
                                 "height": 26,

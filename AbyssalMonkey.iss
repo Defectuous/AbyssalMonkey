@@ -82,6 +82,9 @@ objectdef obj_ItemList
 objectdef obj_Config
 {
     variable string File = ""
+    ; Signature of the last saved/loaded values (auto-save compares against it)
+    variable string SavedSig = ""
+    variable int DirtySinceMs = 0
 
     ; Abyssal site
     variable string Filament    = "Fierce Exotic Filament"
@@ -185,10 +188,6 @@ objectdef obj_Config
         AmmoRange:Set[${This.ReadInt[AmmoRange,${AmmoRange},1000,300000]}]
         Drones:Set["${This.ReadStr[Drones,"${Drones~}"]~}"]
         DroneRange:Set[${This.ReadInt[DroneRange,${DroneRange},1000,300000]}]
-        WeaponSlot:Set["${This.ReadStr[WeaponSlot,"${WeaponSlot~}"]~}"]
-        PropSlot:Set["${This.ReadStr[PropSlot,"${PropSlot~}"]~}"]
-        Hard1Slot:Set["${This.ReadStr[Hard1Slot,"${Hard1Slot~}"]~}"]
-        Hard2Slot:Set["${This.ReadStr[Hard2Slot,"${Hard2Slot~}"]~}"]
         PriorityTargets:Set["${This.ReadStr[PriorityTargets,"${PriorityTargets~}"]~}"]
         IgnoreTargets:Set["${This.ReadStr[IgnoreTargets,"${IgnoreTargets~}"]~}"]
         DroneAvoidTargets:Set["${This.ReadStr[DroneAvoidTargets,"${DroneAvoidTargets~}"]~}"]
@@ -206,10 +205,34 @@ objectdef obj_Config
         Disable3D:Set[${This.ReadBool[Disable3D,${Disable3D}]}]
 
         ; "NULL" written by v2.0 must never come back as a slot / name
-        if ${Hard2Slot.Equal[NULL]}
-            Hard2Slot:Set[""]
         if ${BoosterName.Equal[NULL]}
             BoosterName:Set[""]
+        SavedSig:Set["${This.Signature~}"]
+    }
+
+    ; Every persisted value in one string (module slots are not saved: detected from the fitting)
+    member:string Signature()
+    {
+        return "${Filament~}|${BMAbyss~}|${BMHome~}|${Ammo~}|${AmmoAmt}|${AmmoRange}|${Drones~}|${DroneRange}|${PriorityTargets~}|${IgnoreTargets~}|${DroneAvoidTargets~}|${BroadTargeting}|${MaxRuns}|${MinShieldPct}|${MinArmorPct}|${CacheOrbitDistance}|${SkipLootAfterMin}|${BoosterName~}|${BoosterMinutes}|${LastBoosterTime}|${Disable3D}"
+    }
+
+    ; Save once values have been unchanged for ~1s after an edit (no ISXEVE calls: atom-safe)
+    method AutoSave()
+    {
+        if ${This.Signature.Equal["${SavedSig~}"]}
+        {
+            DirtySinceMs:Set[0]
+            return
+        }
+        if ${DirtySinceMs} == 0
+        {
+            DirtySinceMs:Set[${LavishScript.RunningTime}]
+            return
+        }
+        if ${Math.Calc[${LavishScript.RunningTime}-${DirtySinceMs}]} < 1000
+            return
+        This:Save
+        AM_UI:Log["Settings saved."]
     }
 
     method Put(string key, string value)
@@ -232,10 +255,6 @@ objectdef obj_Config
         This:Put[AmmoRange,${AmmoRange}]
         This:Put[Drones,"${Drones~}"]
         This:Put[DroneRange,${DroneRange}]
-        This:Put[WeaponSlot,"${WeaponSlot~}"]
-        This:Put[PropSlot,"${PropSlot~}"]
-        This:Put[Hard1Slot,"${Hard1Slot~}"]
-        This:Put[Hard2Slot,"${Hard2Slot~}"]
         This:Put[PriorityTargets,"${PriorityTargets~}"]
         This:Put[IgnoreTargets,"${IgnoreTargets~}"]
         This:Put[DroneAvoidTargets,"${DroneAvoidTargets~}"]
@@ -250,6 +269,8 @@ objectdef obj_Config
         This:Put[LastBoosterTime,${LastBoosterTime}]
         This:Put[Disable3D,${Disable3D}]
         LavishSettings[AbyssalMonkey]:Export["${File~}"]
+        SavedSig:Set["${This.Signature~}"]
+        DirtySinceMs:Set[0]
     }
 
     ; Returns "" when the config is usable, otherwise a description of the problem
@@ -491,16 +512,6 @@ objectdef obj_UI
     }
 
     ; ---- buttons -----------------------------------------------
-    method OnSave()
-    {
-        variable string err
-        err:Set["${AM_Config.ValidationError~}"]
-        if ${err.NotNULLOrEmpty}
-            This:Log["WARNING: ${err~} (saved anyway)"]
-        AM_Config:Save
-        This:Log["Config saved to ${AM_Config.File~}"]
-    }
-
     method OnRefreshItems()
     {
         PendingItems:Set[TRUE]
@@ -844,6 +855,8 @@ variable(script) bool         LowHPWarned = FALSE
 ; ==============================================================
 atom atexit()
 {
+    if !${AM_Config.Signature.Equal["${AM_Config.SavedSig~}"]}
+        AM_Config:Save
     if ${AM_Config.Disable3D} && !${EVE.Is3DDisplayOn}
         EVE:Toggle3DDisplay
     AM_UI:Shutdown
@@ -958,14 +971,36 @@ function:bool inv_Open()
 }
 
 ; Name of the docked item-hangar child (station or Upwell structure)
+; Station / Upwell item hangar child of the inventory window. Right after a client
+; (re)start the inventory tree is not built yet, so wait up to ~6s for it.
+; Returns "" (and logs the children it can see) if no hangar child is found.
 function:string inv_HangarChild()
 {
+    variable index:eveinvchildwindow children
+    variable string seen = ""
+    variable int i
+    variable int tries
+
     call inv_Open
-    if ${EVEWindow[Inventory].ChildWindow[StationItems](exists)}
-        return "StationItems"
-    if ${EVEWindow[Inventory].ChildWindow[StructureItemHangar](exists)}
-        return "StructureItemHangar"
-    return "StationItems"
+    if !${Return}
+    {
+        AM_UI:Log["WARNING: inventory window could not be opened - station hangar not read."]
+        return ""
+    }
+    for (tries:Set[1]; ${tries} <= 12; tries:Inc)
+    {
+        if ${EVEWindow[Inventory].ChildWindow[${Me.StationID},StationItems](exists)} || ${EVEWindow[Inventory].ChildWindow[StationItems](exists)}
+            return "StationItems"
+        if ${EVEWindow[Inventory].ChildWindow[StructureItemHangar](exists)}
+            return "StructureItemHangar"
+        wait 5
+    }
+
+    EVEWindow[Inventory]:GetChildren[children]
+    for (i:Set[1]; ${i} <= ${children.Used}; i:Inc)
+        seen:Concat["${children.Get[${i}].Name~} "]
+    AM_UI:Log["WARNING: station item hangar not found in the inventory window. Children seen: ${seen~}- click Item hangar in the inventory once, then Refresh."]
+    return ""
 }
 
 ; Load InvItems from an inventory child (primed with MakeActive per the QuickReference)
@@ -1027,6 +1062,7 @@ function:int inv_Count(string childName, string itemName)
 ; ==============================================================
 function ui_Service()
 {
+    AM_Config:AutoSave
     if ${AM_UI.PendingItems}
     {
         AM_UI.PendingItems:Set[FALSE]
@@ -1180,6 +1216,8 @@ function ui_RefreshItems()
                 break
             call inv_HangarChild
             child:Set["${Return~}"]
+            if !${child.NotNULLOrEmpty}
+                break
         }
 
         call inv_LoadChild "${child~}"
@@ -1264,7 +1302,7 @@ function helper_SuggestAmmoRange(string ammoName)
         if ${weaponRange} > 0
         {
             AM_Config.AmmoRange:Set[${weaponRange}]
-            AM_UI:Log["Suggested ammo engage range: ${weaponRange} m from loaded ${MyShip.Module[${AM_Config.WeaponSlot}].Charge.Type} (velocity x flight time). Edit to override, then Save."]
+            AM_UI:Log["Suggested ammo engage range: ${weaponRange} m from loaded ${MyShip.Module[${AM_Config.WeaponSlot}].Charge.Type} (velocity x flight time)."]
             return
         }
     }
@@ -1310,9 +1348,9 @@ function helper_SuggestAmmoRange(string ammoName)
 
     AM_Config.AmmoRange:Set[${suggested}]
     if ${weaponRange} <= 0
-        AM_UI:Log["Suggested ammo engage range: ${suggested} m - ROUGH ESTIMATE (no weapon stats; load ammo in the launcher and press Suggest again). Edit to override, then Save."]
+        AM_UI:Log["Suggested ammo engage range: ${suggested} m - ROUGH ESTIMATE (no weapon stats; load ammo in the launcher and press Suggest again)."]
     else
-        AM_UI:Log["Suggested ammo engage range: ${suggested} m (edit the field to override, then Save)."]
+        AM_UI:Log["Suggested ammo engage range: ${suggested} m."]
 }
 
 
@@ -1364,13 +1402,18 @@ function helper_UpdateDroneRange()
 ; BOOSTER TIMING (client-side; see header)
 ; ==============================================================
 
-; Try to consume BoosterName from one inventory child. TRUE if a unit was used.
+; Consume BoosterName from one inventory child.
+; TRUE as soon as ConsumeBooster has been issued (the caller then records the
+; dose time). The quantity re-count is only used for a log warning: a slow
+; inventory refresh must never make the bot think it failed and dose again.
 function:bool booster_ConsumeFrom(string childName)
 {
     variable int idx
     variable int qtyBefore
     variable int qtyAfter
 
+    if !${childName.NotNULLOrEmpty}
+        return FALSE
     call inv_Find "${childName~}" "${AM_Config.BoosterName~}"
     idx:Set[${Return}]
     if ${idx} <= 0
@@ -1380,13 +1423,13 @@ function:bool booster_ConsumeFrom(string childName)
     AM_UI:Log["Consuming booster '${AM_Config.BoosterName~}' from ${childName~}..."]
     InvItems.Get[${idx}]:ConsumeBooster
     call helper_ConfirmModal 30
-    wait 20
+    wait 30
 
     call inv_Count "${childName~}" "${AM_Config.BoosterName~}"
     qtyAfter:Set[${Return}]
-    if ${qtyAfter} < ${qtyBefore}
-        return TRUE
-    return FALSE
+    if ${qtyAfter} >= ${qtyBefore}
+        AM_UI:Log["NOTE: booster count did not drop yet (${qtyBefore} -> ${qtyAfter}); recording the dose anyway so it is not taken twice."]
+    return TRUE
 }
 
 ; If the booster timer has expired, dose. allowHangar = docked hangar may be used.
@@ -1429,7 +1472,7 @@ function booster_Check(bool allowHangar)
     {
         AM_Config.LastBoosterTime:Set[${Time.Timestamp}]
         AM_Config:Save
-        AM_UI:Log["Booster consumed. Next dose in ${AM_Config.BoosterMinutes} minutes."]
+        AM_UI:Log["Booster consumed at ${Time.Time24} - saved. Next dose in ${AM_Config.BoosterMinutes} minutes."]
     }
     else
     {

@@ -12,6 +12,9 @@ Current Version 2.1
       Suggest no longer overwrites your range with a rough guess while docked
       Active target chosen by reach: priority in missile range > any in missile range > priority in drone range > nearest
       Drones only sent at targets inside drone control range
+      Settings auto-save on change (Save Config button removed); module slots no longer stored in the XML
+      Station hangar read waits for the inventory tree after a client restart (lists were empty at load)
+      Booster dose time is saved as soon as ConsumeBooster is issued (no repeat dosing on a slow inventory refresh)
       Fixed: UI buttons no longer call ISXEVE from the UI thread (Detect crashed the client)
 2.1 - Review fixes + features:
       UI bindings fixed (AM_Config / AM_UI globals, two-way pull/push) - v2.0 saved NULL/0 into the config

@@ -19,8 +19,9 @@ The fit.txt file shows the fit I recommend using, including implants.
   because the script activates one weapon slot.
 - Missile engage range and drone control range are read from the game (skills and modules included)
   after each undock. You can also press **Suggest** while in space. Turret range is left to you.
-- Set Max runs (0 = unlimited), Max runs (0 = unlimited), HP thresholds and targeting lists, then **Save Config** and **Start**.
-- Settings are saved to `<CharacterName>_AM.xml` next to the script.
+- Set Max runs (0 = unlimited), HP thresholds and targeting lists, then press **Start**.
+- Settings save automatically about a second after you change them, to `<CharacterName>_AM.xml` next to the script.
+  Module slots are not saved; they are detected from your fitting each time.
 - **Stop** finishes the current run, docks, and then stops. It never leaves the ship idle in space.
 
 ## Boosters
