@@ -1,41 +1,31 @@
-# AbyssalMonkey
-The origional code this is based on is Kwevin from the isxGames discord. The origional name of this was abyss.iss
-I have updated a lot ot bits and pieces in the code to many changes to count.
-The goal is to rebuild this with a simple gui to start and end the bot
+# AbyssalMonkey (v2.1)
+The original code this is based on is Kwevin from the isxGames discord. The original name of this was abyss.iss.
+v2.x is a rewrite with an LGUI2 window and a per-character XML config.
 
-this currently only works with passive fit
-the fit.txt file shows the fit i recomend using including implants.
+This currently only works with a passive fit.
+The fit.txt file shows the fit I recommend using, including implants.
 
-Currently the bot only functions in the TEST version of ISXEVE
-Install it in the lavishsoft consol with the following 
-in the consol type ISXEVE:InstallTest
+## Install
+1. Download the current version.
+2. Make a folder in `\InnerSpace\Scripts\` called `AbyssalMonkey`.
+3. Copy `AbyssalMonkey.iss` and `AbyssalMonkey_UI.json` into that folder (they must be in the same folder).
+4. In the InnerSpace console type `run AbyssalMonkey`. To end it: `end AbyssalMonkey` (or close the window while idle).
 
-Install Instructions
-Download current version
-make a folder in your \InnerSpace\Scripts\
-called AbyssalMonkey
-copy files into the AbyssalMonkey Folder
+## Setup (in the window)
+- Make in-system bookmarks for your home station and your abyssal filament spot, then press **Refresh Bookmarks** and pick them.
+- Press **Refresh Items** to fill the filament / ammo / drone / booster lists from your cargo and station hangar.
+- Module slots: put the (grouped) launchers in the weapon slot, e.g. `HiSlot0`. Group all launchers into the first one.
+- Set ranges, Max runs (0 = unlimited), HP thresholds and targeting lists, then **Save Config** and **Start**.
+- Settings are saved to `<CharacterName>_AM.xml` next to the script.
+- **Stop** finishes the current run, docks, and then stops. It never leaves the ship idle in space.
 
-Make sure your on the current TEST version of ISXEVE
-ISXEVE:InstallTest
+## Boosters
+ISXEVE cannot read which boosters are active, so the script times them itself.
+Pick a booster and its duration in minutes. The script consumes one when the timer has run out
+(at the dock, or from cargo right before the filament) and saves the time in the XML.
+If you take a booster manually, press **Reset Booster Timer** only if you want the script to dose again right away;
+otherwise the stored time is used. If the booster cannot be found, the run continues without it.
 
-IMPORTANT: This means that we have to wait for cyber to update the test version after the live version
-this can take a couple days. So be aware after a patch it may be a couple days before you can use it.
-
-close your eve client and launcher
-restart both
-
-Update your AbyssalMonkey.iss config section at the top of the script
-make sure missle and drone range matches, have the appropriate amount drones, ammo, & filaments
-
-Make sure you have a bookmark for both your home station & your abyssal safe
-
-as for using missles, make sure your first 4 slots are the launchers
-then combine the launchers all into the first one. it can cause issues if you combine them on another slot. 
-I will get around to fixing this in time
-
-enter consol and type " Run AbyssalMonkey "
-
-
-
-
+## Notes
+- Abyssal deadspace cannot be left early. Low HP makes the bot finish the current abyss and then stop.
+- After an EVE patch, wait for ISXEVE to be updated before running.

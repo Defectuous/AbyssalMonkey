@@ -1,0 +1,1227 @@
+{
+    "$schema": "http://www.lavishsoft.com/schema/lgui2Package.json",
+    "elements": [
+        {
+            "type": "window",
+            "name": "AbyssalMonkey.Window",
+            "title": "AbyssalMonkey v2.1",
+            "width": 1290,
+            "height": 760,
+            "eventHandlers": {
+                "onCloseButtonClick": {
+                    "type": "method",
+                    "object": "AM_UI",
+                    "method": "OnWindowClose"
+                }
+            },
+            "content": {
+                "type": "stackpanel",
+                "orientation": "vertical",
+                "margin": "6",
+                "children": [
+                    {
+                        "type": "textblock",
+                        "text": "AbyssalMonkey v2.1 - Abyssal Deadspace Bot",
+                        "color": "#FFD700",
+                        "font": {
+                            "height": 18
+                        },
+                        "margin": "0,0,0,6"
+                    },
+                    {
+                        "type": "stackpanel",
+                        "orientation": "horizontal",
+                        "margin": "0,0,0,6",
+                        "children": [
+                            {
+                                "type": "stackpanel",
+                                "orientation": "vertical",
+                                "width": 308,
+                                "margin": "0,0,8,0",
+                                "children": [
+                                    {
+                                        "type": "textblock",
+                                        "text": "--- ABYSSAL SITE ---",
+                                        "color": "#4FC3F7",
+                                        "margin": "0,0,0,4"
+                                    },
+                                    {
+                                        "type": "textblock",
+                                        "text": "Filament (from cargo/station):",
+                                        "margin": "0,2,0,1"
+                                    },
+                                    {
+                                        "type": "combobox",
+                                        "name": "am_filament",
+                                        "width": 295,
+                                        "height": 26,
+                                        "borderThickness": 1,
+                                        "borderBrush": "white",
+                                        "backgroundBrush": {
+                                            "color": "#111111"
+                                        },
+                                        "margin": "0,0,0,2",
+                                        "eventHandlers": {
+                                            "onSelectionChanged": {
+                                                "type": "method",
+                                                "object": "AM_UI",
+                                                "method": "OnFilamentSelected"
+                                            }
+                                        },
+                                        "popup": {
+                                            "type": "popup",
+                                            "minSize": [
+                                                0,
+                                                200
+                                            ],
+                                            "content": {
+                                                "type": "listbox",
+                                                "name": "am_filament_list",
+                                                "width": 295,
+                                                "minSize": [
+                                                    0,
+                                                    200
+                                                ],
+                                                "itemsBinding": {
+                                                    "pullFormat": "${AM_UI.FilamentList.JSON}"
+                                                },
+                                                "eventHandlers": {
+                                                    "onItemSelected": {
+                                                        "type": "forward",
+                                                        "elementType": "combobox",
+                                                        "event": "onListBoxItemSelected"
+                                                    },
+                                                    "onItemDeselected": {
+                                                        "type": "forward",
+                                                        "elementType": "combobox",
+                                                        "event": "onListBoxItemDeselected"
+                                                    },
+                                                    "onSelectionChanged": {
+                                                        "type": "forward",
+                                                        "elementType": "combobox",
+                                                        "event": "onListBoxSelectionChanged"
+                                                    }
+                                                }
+                                            },
+                                            "contentContainer": {
+                                                "jsonTemplate": "popup.panel",
+                                                "width": 295,
+                                                "minSize": [
+                                                    0,
+                                                    200
+                                                ],
+                                                "type": "anchor",
+                                                "anchorToElement": {
+                                                    "elementType": "combobox",
+                                                    "elementTree": "logical",
+                                                    "flags": "ancestor"
+                                                },
+                                                "clipToParent": false,
+                                                "anchorLocationFactor": [
+                                                    0.0,
+                                                    1.0
+                                                ]
+                                            }
+                                        }
+                                    },
+                                    {
+                                        "type": "textblock",
+                                        "color": "#BBBBBB",
+                                        "margin": "0,0,0,4",
+                                        "textBinding": {
+                                            "pullFormat": "Current: ${AM_Config.Filament}"
+                                        }
+                                    },
+                                    {
+                                        "type": "button",
+                                        "content": "Refresh Items",
+                                        "width": 150,
+                                        "height": 28,
+                                        "margin": "0,0,6,6",
+                                        "eventHandlers": {
+                                            "onPress": {
+                                                "type": "method",
+                                                "object": "AM_UI",
+                                                "method": "OnRefreshItems"
+                                            }
+                                        }
+                                    },
+                                    {
+                                        "type": "textblock",
+                                        "text": "Abyss Site Bookmark (same system):",
+                                        "margin": "0,2,0,1"
+                                    },
+                                    {
+                                        "type": "combobox",
+                                        "name": "am_bmabyss",
+                                        "width": 295,
+                                        "height": 26,
+                                        "borderThickness": 1,
+                                        "borderBrush": "white",
+                                        "backgroundBrush": {
+                                            "color": "#111111"
+                                        },
+                                        "margin": "0,0,0,2",
+                                        "eventHandlers": {
+                                            "onSelectionChanged": {
+                                                "type": "method",
+                                                "object": "AM_UI",
+                                                "method": "OnAbyssBMSelected"
+                                            }
+                                        },
+                                        "popup": {
+                                            "type": "popup",
+                                            "minSize": [
+                                                0,
+                                                200
+                                            ],
+                                            "content": {
+                                                "type": "listbox",
+                                                "name": "am_bmabyss_list",
+                                                "width": 295,
+                                                "minSize": [
+                                                    0,
+                                                    200
+                                                ],
+                                                "itemsBinding": {
+                                                    "pullFormat": "${AM_UI.BookmarkList.JSON}"
+                                                },
+                                                "eventHandlers": {
+                                                    "onItemSelected": {
+                                                        "type": "forward",
+                                                        "elementType": "combobox",
+                                                        "event": "onListBoxItemSelected"
+                                                    },
+                                                    "onItemDeselected": {
+                                                        "type": "forward",
+                                                        "elementType": "combobox",
+                                                        "event": "onListBoxItemDeselected"
+                                                    },
+                                                    "onSelectionChanged": {
+                                                        "type": "forward",
+                                                        "elementType": "combobox",
+                                                        "event": "onListBoxSelectionChanged"
+                                                    }
+                                                }
+                                            },
+                                            "contentContainer": {
+                                                "jsonTemplate": "popup.panel",
+                                                "width": 295,
+                                                "minSize": [
+                                                    0,
+                                                    200
+                                                ],
+                                                "type": "anchor",
+                                                "anchorToElement": {
+                                                    "elementType": "combobox",
+                                                    "elementTree": "logical",
+                                                    "flags": "ancestor"
+                                                },
+                                                "clipToParent": false,
+                                                "anchorLocationFactor": [
+                                                    0.0,
+                                                    1.0
+                                                ]
+                                            }
+                                        }
+                                    },
+                                    {
+                                        "type": "textblock",
+                                        "color": "#BBBBBB",
+                                        "margin": "0,0,0,4",
+                                        "textBinding": {
+                                            "pullFormat": "Current: ${AM_Config.BMAbyss}"
+                                        }
+                                    },
+                                    {
+                                        "type": "textblock",
+                                        "text": "Home Station Bookmark (same system):",
+                                        "margin": "0,2,0,1"
+                                    },
+                                    {
+                                        "type": "combobox",
+                                        "name": "am_bmhome",
+                                        "width": 295,
+                                        "height": 26,
+                                        "borderThickness": 1,
+                                        "borderBrush": "white",
+                                        "backgroundBrush": {
+                                            "color": "#111111"
+                                        },
+                                        "margin": "0,0,0,2",
+                                        "eventHandlers": {
+                                            "onSelectionChanged": {
+                                                "type": "method",
+                                                "object": "AM_UI",
+                                                "method": "OnHomeBMSelected"
+                                            }
+                                        },
+                                        "popup": {
+                                            "type": "popup",
+                                            "minSize": [
+                                                0,
+                                                200
+                                            ],
+                                            "content": {
+                                                "type": "listbox",
+                                                "name": "am_bmhome_list",
+                                                "width": 295,
+                                                "minSize": [
+                                                    0,
+                                                    200
+                                                ],
+                                                "itemsBinding": {
+                                                    "pullFormat": "${AM_UI.BookmarkList.JSON}"
+                                                },
+                                                "eventHandlers": {
+                                                    "onItemSelected": {
+                                                        "type": "forward",
+                                                        "elementType": "combobox",
+                                                        "event": "onListBoxItemSelected"
+                                                    },
+                                                    "onItemDeselected": {
+                                                        "type": "forward",
+                                                        "elementType": "combobox",
+                                                        "event": "onListBoxItemDeselected"
+                                                    },
+                                                    "onSelectionChanged": {
+                                                        "type": "forward",
+                                                        "elementType": "combobox",
+                                                        "event": "onListBoxSelectionChanged"
+                                                    }
+                                                }
+                                            },
+                                            "contentContainer": {
+                                                "jsonTemplate": "popup.panel",
+                                                "width": 295,
+                                                "minSize": [
+                                                    0,
+                                                    200
+                                                ],
+                                                "type": "anchor",
+                                                "anchorToElement": {
+                                                    "elementType": "combobox",
+                                                    "elementTree": "logical",
+                                                    "flags": "ancestor"
+                                                },
+                                                "clipToParent": false,
+                                                "anchorLocationFactor": [
+                                                    0.0,
+                                                    1.0
+                                                ]
+                                            }
+                                        }
+                                    },
+                                    {
+                                        "type": "textblock",
+                                        "color": "#BBBBBB",
+                                        "margin": "0,0,0,4",
+                                        "textBinding": {
+                                            "pullFormat": "Current: ${AM_Config.BMHome}"
+                                        }
+                                    },
+                                    {
+                                        "type": "button",
+                                        "content": "Refresh Bookmarks",
+                                        "width": 150,
+                                        "height": 28,
+                                        "margin": "0,0,6,6",
+                                        "eventHandlers": {
+                                            "onPress": {
+                                                "type": "method",
+                                                "object": "AM_UI",
+                                                "method": "OnRefreshBookmarks"
+                                            }
+                                        }
+                                    },
+                                    {
+                                        "type": "textblock",
+                                        "text": "--- BOOSTER (script-timed) ---",
+                                        "color": "#4FC3F7",
+                                        "margin": "0,6,0,4"
+                                    },
+                                    {
+                                        "type": "textblock",
+                                        "text": "Booster ((none) = disabled):",
+                                        "margin": "0,2,0,1"
+                                    },
+                                    {
+                                        "type": "combobox",
+                                        "name": "am_booster",
+                                        "width": 295,
+                                        "height": 26,
+                                        "borderThickness": 1,
+                                        "borderBrush": "white",
+                                        "backgroundBrush": {
+                                            "color": "#111111"
+                                        },
+                                        "margin": "0,0,0,2",
+                                        "eventHandlers": {
+                                            "onSelectionChanged": {
+                                                "type": "method",
+                                                "object": "AM_UI",
+                                                "method": "OnBoosterSelected"
+                                            }
+                                        },
+                                        "popup": {
+                                            "type": "popup",
+                                            "minSize": [
+                                                0,
+                                                200
+                                            ],
+                                            "content": {
+                                                "type": "listbox",
+                                                "name": "am_booster_list",
+                                                "width": 295,
+                                                "minSize": [
+                                                    0,
+                                                    200
+                                                ],
+                                                "itemsBinding": {
+                                                    "pullFormat": "${AM_UI.BoosterList.JSON}"
+                                                },
+                                                "eventHandlers": {
+                                                    "onItemSelected": {
+                                                        "type": "forward",
+                                                        "elementType": "combobox",
+                                                        "event": "onListBoxItemSelected"
+                                                    },
+                                                    "onItemDeselected": {
+                                                        "type": "forward",
+                                                        "elementType": "combobox",
+                                                        "event": "onListBoxItemDeselected"
+                                                    },
+                                                    "onSelectionChanged": {
+                                                        "type": "forward",
+                                                        "elementType": "combobox",
+                                                        "event": "onListBoxSelectionChanged"
+                                                    }
+                                                }
+                                            },
+                                            "contentContainer": {
+                                                "jsonTemplate": "popup.panel",
+                                                "width": 295,
+                                                "minSize": [
+                                                    0,
+                                                    200
+                                                ],
+                                                "type": "anchor",
+                                                "anchorToElement": {
+                                                    "elementType": "combobox",
+                                                    "elementTree": "logical",
+                                                    "flags": "ancestor"
+                                                },
+                                                "clipToParent": false,
+                                                "anchorLocationFactor": [
+                                                    0.0,
+                                                    1.0
+                                                ]
+                                            }
+                                        }
+                                    },
+                                    {
+                                        "type": "textblock",
+                                        "color": "#BBBBBB",
+                                        "margin": "0,0,0,4",
+                                        "textBinding": {
+                                            "pullFormat": "Current: ${AM_Config.BoosterName}"
+                                        }
+                                    },
+                                    {
+                                        "type": "textblock",
+                                        "text": "Booster duration (minutes):",
+                                        "margin": "0,2,0,1"
+                                    },
+                                    {
+                                        "type": "textbox",
+                                        "name": "am_boosterminutes",
+                                        "width": 200,
+                                        "height": 26,
+                                        "borderThickness": 1,
+                                        "borderBrush": "white",
+                                        "backgroundBrush": {
+                                            "color": "#111111"
+                                        },
+                                        "margin": "0,0,0,4",
+                                        "textBindingUsesFocus": true,
+                                        "textBinding": {
+                                            "pullFormat": "${AM_Config.BoosterMinutes}",
+                                            "pushFormat": [
+                                                "AM_Config.BoosterMinutes:Set[",
+                                                "]"
+                                            ]
+                                        }
+                                    },
+                                    {
+                                        "type": "textblock",
+                                        "color": "#FFD700",
+                                        "margin": "0,0,0,4",
+                                        "textBinding": {
+                                            "pullFormat": "${AM_Config.BoosterStatus}"
+                                        }
+                                    },
+                                    {
+                                        "type": "button",
+                                        "content": "Reset Booster Timer",
+                                        "width": 170,
+                                        "height": 28,
+                                        "margin": "0,0,6,6",
+                                        "eventHandlers": {
+                                            "onPress": {
+                                                "type": "method",
+                                                "object": "AM_UI",
+                                                "method": "OnResetBooster"
+                                            }
+                                        }
+                                    }
+                                ]
+                            },
+                            {
+                                "type": "stackpanel",
+                                "orientation": "vertical",
+                                "width": 308,
+                                "margin": "0,0,8,0",
+                                "children": [
+                                    {
+                                        "type": "textblock",
+                                        "text": "--- AMMO ---",
+                                        "color": "#4FC3F7",
+                                        "margin": "0,0,0,4"
+                                    },
+                                    {
+                                        "type": "textblock",
+                                        "text": "Ammo (from cargo/station):",
+                                        "margin": "0,2,0,1"
+                                    },
+                                    {
+                                        "type": "combobox",
+                                        "name": "am_ammo",
+                                        "width": 295,
+                                        "height": 26,
+                                        "borderThickness": 1,
+                                        "borderBrush": "white",
+                                        "backgroundBrush": {
+                                            "color": "#111111"
+                                        },
+                                        "margin": "0,0,0,2",
+                                        "eventHandlers": {
+                                            "onSelectionChanged": {
+                                                "type": "method",
+                                                "object": "AM_UI",
+                                                "method": "OnAmmoSelected"
+                                            }
+                                        },
+                                        "popup": {
+                                            "type": "popup",
+                                            "minSize": [
+                                                0,
+                                                200
+                                            ],
+                                            "content": {
+                                                "type": "listbox",
+                                                "name": "am_ammo_list",
+                                                "width": 295,
+                                                "minSize": [
+                                                    0,
+                                                    200
+                                                ],
+                                                "itemsBinding": {
+                                                    "pullFormat": "${AM_UI.AmmoList.JSON}"
+                                                },
+                                                "eventHandlers": {
+                                                    "onItemSelected": {
+                                                        "type": "forward",
+                                                        "elementType": "combobox",
+                                                        "event": "onListBoxItemSelected"
+                                                    },
+                                                    "onItemDeselected": {
+                                                        "type": "forward",
+                                                        "elementType": "combobox",
+                                                        "event": "onListBoxItemDeselected"
+                                                    },
+                                                    "onSelectionChanged": {
+                                                        "type": "forward",
+                                                        "elementType": "combobox",
+                                                        "event": "onListBoxSelectionChanged"
+                                                    }
+                                                }
+                                            },
+                                            "contentContainer": {
+                                                "jsonTemplate": "popup.panel",
+                                                "width": 295,
+                                                "minSize": [
+                                                    0,
+                                                    200
+                                                ],
+                                                "type": "anchor",
+                                                "anchorToElement": {
+                                                    "elementType": "combobox",
+                                                    "elementTree": "logical",
+                                                    "flags": "ancestor"
+                                                },
+                                                "clipToParent": false,
+                                                "anchorLocationFactor": [
+                                                    0.0,
+                                                    1.0
+                                                ]
+                                            }
+                                        }
+                                    },
+                                    {
+                                        "type": "textblock",
+                                        "color": "#BBBBBB",
+                                        "margin": "0,0,0,4",
+                                        "textBinding": {
+                                            "pullFormat": "Current: ${AM_Config.Ammo}"
+                                        }
+                                    },
+                                    {
+                                        "type": "button",
+                                        "content": "Refresh Items",
+                                        "width": 150,
+                                        "height": 28,
+                                        "margin": "0,0,6,6",
+                                        "eventHandlers": {
+                                            "onPress": {
+                                                "type": "method",
+                                                "object": "AM_UI",
+                                                "method": "OnRefreshItems"
+                                            }
+                                        }
+                                    },
+                                    {
+                                        "type": "textblock",
+                                        "text": "Ammo quantity to load:",
+                                        "margin": "0,2,0,1"
+                                    },
+                                    {
+                                        "type": "textbox",
+                                        "name": "am_ammoamt",
+                                        "width": 200,
+                                        "height": 26,
+                                        "borderThickness": 1,
+                                        "borderBrush": "white",
+                                        "backgroundBrush": {
+                                            "color": "#111111"
+                                        },
+                                        "margin": "0,0,0,4",
+                                        "textBindingUsesFocus": true,
+                                        "textBinding": {
+                                            "pullFormat": "${AM_Config.AmmoAmt}",
+                                            "pushFormat": [
+                                                "AM_Config.AmmoAmt:Set[",
+                                                "]"
+                                            ]
+                                        }
+                                    },
+                                    {
+                                        "type": "textblock",
+                                        "text": "Ammo engage range (m):",
+                                        "margin": "0,2,0,1"
+                                    },
+                                    {
+                                        "type": "textbox",
+                                        "name": "am_ammorange",
+                                        "width": 200,
+                                        "height": 26,
+                                        "borderThickness": 1,
+                                        "borderBrush": "white",
+                                        "backgroundBrush": {
+                                            "color": "#111111"
+                                        },
+                                        "margin": "0,0,0,4",
+                                        "textBindingUsesFocus": true,
+                                        "textBinding": {
+                                            "pullFormat": "${AM_Config.AmmoRange}",
+                                            "pushFormat": [
+                                                "AM_Config.AmmoRange:Set[",
+                                                "]"
+                                            ]
+                                        }
+                                    },
+                                    {
+                                        "type": "button",
+                                        "content": "Suggest Range",
+                                        "width": 150,
+                                        "height": 28,
+                                        "margin": "0,0,6,6",
+                                        "eventHandlers": {
+                                            "onPress": {
+                                                "type": "method",
+                                                "object": "AM_UI",
+                                                "method": "OnSuggestRange"
+                                            }
+                                        }
+                                    },
+                                    {
+                                        "type": "textblock",
+                                        "text": "--- DRONES ---",
+                                        "color": "#4FC3F7",
+                                        "margin": "0,6,0,4"
+                                    },
+                                    {
+                                        "type": "textblock",
+                                        "text": "Drone type (from cargo/station):",
+                                        "margin": "0,2,0,1"
+                                    },
+                                    {
+                                        "type": "combobox",
+                                        "name": "am_drones",
+                                        "width": 295,
+                                        "height": 26,
+                                        "borderThickness": 1,
+                                        "borderBrush": "white",
+                                        "backgroundBrush": {
+                                            "color": "#111111"
+                                        },
+                                        "margin": "0,0,0,2",
+                                        "eventHandlers": {
+                                            "onSelectionChanged": {
+                                                "type": "method",
+                                                "object": "AM_UI",
+                                                "method": "OnDronesSelected"
+                                            }
+                                        },
+                                        "popup": {
+                                            "type": "popup",
+                                            "minSize": [
+                                                0,
+                                                200
+                                            ],
+                                            "content": {
+                                                "type": "listbox",
+                                                "name": "am_drones_list",
+                                                "width": 295,
+                                                "minSize": [
+                                                    0,
+                                                    200
+                                                ],
+                                                "itemsBinding": {
+                                                    "pullFormat": "${AM_UI.DroneList.JSON}"
+                                                },
+                                                "eventHandlers": {
+                                                    "onItemSelected": {
+                                                        "type": "forward",
+                                                        "elementType": "combobox",
+                                                        "event": "onListBoxItemSelected"
+                                                    },
+                                                    "onItemDeselected": {
+                                                        "type": "forward",
+                                                        "elementType": "combobox",
+                                                        "event": "onListBoxItemDeselected"
+                                                    },
+                                                    "onSelectionChanged": {
+                                                        "type": "forward",
+                                                        "elementType": "combobox",
+                                                        "event": "onListBoxSelectionChanged"
+                                                    }
+                                                }
+                                            },
+                                            "contentContainer": {
+                                                "jsonTemplate": "popup.panel",
+                                                "width": 295,
+                                                "minSize": [
+                                                    0,
+                                                    200
+                                                ],
+                                                "type": "anchor",
+                                                "anchorToElement": {
+                                                    "elementType": "combobox",
+                                                    "elementTree": "logical",
+                                                    "flags": "ancestor"
+                                                },
+                                                "clipToParent": false,
+                                                "anchorLocationFactor": [
+                                                    0.0,
+                                                    1.0
+                                                ]
+                                            }
+                                        }
+                                    },
+                                    {
+                                        "type": "textblock",
+                                        "color": "#BBBBBB",
+                                        "margin": "0,0,0,4",
+                                        "textBinding": {
+                                            "pullFormat": "Current: ${AM_Config.Drones}"
+                                        }
+                                    },
+                                    {
+                                        "type": "textblock",
+                                        "text": "Drone engage range (m):",
+                                        "margin": "0,2,0,1"
+                                    },
+                                    {
+                                        "type": "textbox",
+                                        "name": "am_dronerange",
+                                        "width": 200,
+                                        "height": 26,
+                                        "borderThickness": 1,
+                                        "borderBrush": "white",
+                                        "backgroundBrush": {
+                                            "color": "#111111"
+                                        },
+                                        "margin": "0,0,0,4",
+                                        "textBindingUsesFocus": true,
+                                        "textBinding": {
+                                            "pullFormat": "${AM_Config.DroneRange}",
+                                            "pushFormat": [
+                                                "AM_Config.DroneRange:Set[",
+                                                "]"
+                                            ]
+                                        }
+                                    }
+                                ]
+                            },
+                            {
+                                "type": "stackpanel",
+                                "orientation": "vertical",
+                                "width": 308,
+                                "margin": "0,0,8,0",
+                                "children": [
+                                    {
+                                        "type": "textblock",
+                                        "text": "--- MODULE SLOTS ---",
+                                        "color": "#4FC3F7",
+                                        "margin": "0,0,0,4"
+                                    },
+                                    {
+                                        "type": "textblock",
+                                        "text": "Weapon slot (e.g. HiSlot0, blank = none):",
+                                        "margin": "0,2,0,1"
+                                    },
+                                    {
+                                        "type": "textbox",
+                                        "name": "am_weaponslot",
+                                        "width": 200,
+                                        "height": 26,
+                                        "borderThickness": 1,
+                                        "borderBrush": "white",
+                                        "backgroundBrush": {
+                                            "color": "#111111"
+                                        },
+                                        "margin": "0,0,0,4",
+                                        "textBindingUsesFocus": true,
+                                        "textBinding": {
+                                            "pullFormat": "${AM_Config.WeaponSlot}",
+                                            "pushFormat": [
+                                                "AM_Config.WeaponSlot:Set[\"",
+                                                "\"]"
+                                            ]
+                                        }
+                                    },
+                                    {
+                                        "type": "textblock",
+                                        "text": "Prop mod slot (e.g. MedSlot0, blank = none):",
+                                        "margin": "0,2,0,1"
+                                    },
+                                    {
+                                        "type": "textbox",
+                                        "name": "am_propslot",
+                                        "width": 200,
+                                        "height": 26,
+                                        "borderThickness": 1,
+                                        "borderBrush": "white",
+                                        "backgroundBrush": {
+                                            "color": "#111111"
+                                        },
+                                        "margin": "0,0,0,4",
+                                        "textBindingUsesFocus": true,
+                                        "textBinding": {
+                                            "pullFormat": "${AM_Config.PropSlot}",
+                                            "pushFormat": [
+                                                "AM_Config.PropSlot:Set[\"",
+                                                "\"]"
+                                            ]
+                                        }
+                                    },
+                                    {
+                                        "type": "textblock",
+                                        "text": "Hardener 1 slot (e.g. MedSlot1, blank = none):",
+                                        "margin": "0,2,0,1"
+                                    },
+                                    {
+                                        "type": "textbox",
+                                        "name": "am_hard1slot",
+                                        "width": 200,
+                                        "height": 26,
+                                        "borderThickness": 1,
+                                        "borderBrush": "white",
+                                        "backgroundBrush": {
+                                            "color": "#111111"
+                                        },
+                                        "margin": "0,0,0,4",
+                                        "textBindingUsesFocus": true,
+                                        "textBinding": {
+                                            "pullFormat": "${AM_Config.Hard1Slot}",
+                                            "pushFormat": [
+                                                "AM_Config.Hard1Slot:Set[\"",
+                                                "\"]"
+                                            ]
+                                        }
+                                    },
+                                    {
+                                        "type": "textblock",
+                                        "text": "Hardener 2 slot (blank = none):",
+                                        "margin": "0,2,0,1"
+                                    },
+                                    {
+                                        "type": "textbox",
+                                        "name": "am_hard2slot",
+                                        "width": 200,
+                                        "height": 26,
+                                        "borderThickness": 1,
+                                        "borderBrush": "white",
+                                        "backgroundBrush": {
+                                            "color": "#111111"
+                                        },
+                                        "margin": "0,0,0,4",
+                                        "textBindingUsesFocus": true,
+                                        "textBinding": {
+                                            "pullFormat": "${AM_Config.Hard2Slot}",
+                                            "pushFormat": [
+                                                "AM_Config.Hard2Slot:Set[\"",
+                                                "\"]"
+                                            ]
+                                        }
+                                    },
+                                    {
+                                        "type": "textblock",
+                                        "text": "--- OPTIONS ---",
+                                        "color": "#4FC3F7",
+                                        "margin": "0,6,0,4"
+                                    },
+                                    {
+                                        "type": "checkbox",
+                                        "name": "am_disable3d",
+                                        "content": "Disable 3D inside the abyss (performance)",
+                                        "margin": "0,2,0,6",
+                                        "checkedBinding": {
+                                            "pullFormat": "${AM_Config.Disable3D}",
+                                            "pushFormat": [
+                                                "AM_Config.Disable3D:Set[",
+                                                "]"
+                                            ]
+                                        }
+                                    },
+                                    {
+                                        "type": "checkbox",
+                                        "name": "am_broadtargeting",
+                                        "content": "Broad targeting (any NPC, not just known groups)",
+                                        "margin": "0,2,0,6",
+                                        "checkedBinding": {
+                                            "pullFormat": "${AM_Config.BroadTargeting}",
+                                            "pushFormat": [
+                                                "AM_Config.BroadTargeting:Set[",
+                                                "]"
+                                            ]
+                                        }
+                                    }
+                                ]
+                            },
+                            {
+                                "type": "stackpanel",
+                                "orientation": "vertical",
+                                "width": 308,
+                                "margin": "0,0,0,0",
+                                "children": [
+                                    {
+                                        "type": "textblock",
+                                        "text": "--- RUN & SAFETY ---",
+                                        "color": "#4FC3F7",
+                                        "margin": "0,0,0,4"
+                                    },
+                                    {
+                                        "type": "textblock",
+                                        "text": "Max runs (0 = unlimited):",
+                                        "margin": "0,2,0,1"
+                                    },
+                                    {
+                                        "type": "textbox",
+                                        "name": "am_maxruns",
+                                        "width": 200,
+                                        "height": 26,
+                                        "borderThickness": 1,
+                                        "borderBrush": "white",
+                                        "backgroundBrush": {
+                                            "color": "#111111"
+                                        },
+                                        "margin": "0,0,0,4",
+                                        "textBindingUsesFocus": true,
+                                        "textBinding": {
+                                            "pullFormat": "${AM_Config.MaxRuns}",
+                                            "pushFormat": [
+                                                "AM_Config.MaxRuns:Set[",
+                                                "]"
+                                            ]
+                                        }
+                                    },
+                                    {
+                                        "type": "textblock",
+                                        "text": "Min shield % (0 = off):",
+                                        "margin": "0,2,0,1"
+                                    },
+                                    {
+                                        "type": "textbox",
+                                        "name": "am_minshield",
+                                        "width": 200,
+                                        "height": 26,
+                                        "borderThickness": 1,
+                                        "borderBrush": "white",
+                                        "backgroundBrush": {
+                                            "color": "#111111"
+                                        },
+                                        "margin": "0,0,0,4",
+                                        "textBindingUsesFocus": true,
+                                        "textBinding": {
+                                            "pullFormat": "${AM_Config.MinShieldPct}",
+                                            "pushFormat": [
+                                                "AM_Config.MinShieldPct:Set[",
+                                                "]"
+                                            ]
+                                        }
+                                    },
+                                    {
+                                        "type": "textblock",
+                                        "text": "Min armor % (0 = off):",
+                                        "margin": "0,2,0,1"
+                                    },
+                                    {
+                                        "type": "textbox",
+                                        "name": "am_minarmor",
+                                        "width": 200,
+                                        "height": 26,
+                                        "borderThickness": 1,
+                                        "borderBrush": "white",
+                                        "backgroundBrush": {
+                                            "color": "#111111"
+                                        },
+                                        "margin": "0,0,0,4",
+                                        "textBindingUsesFocus": true,
+                                        "textBinding": {
+                                            "pullFormat": "${AM_Config.MinArmorPct}",
+                                            "pushFormat": [
+                                                "AM_Config.MinArmorPct:Set[",
+                                                "]"
+                                            ]
+                                        }
+                                    },
+                                    {
+                                        "type": "textblock",
+                                        "text": "Cache orbit distance (m, 0 = approach):",
+                                        "margin": "0,2,0,1"
+                                    },
+                                    {
+                                        "type": "textbox",
+                                        "name": "am_cacheorbit",
+                                        "width": 200,
+                                        "height": 26,
+                                        "borderThickness": 1,
+                                        "borderBrush": "white",
+                                        "backgroundBrush": {
+                                            "color": "#111111"
+                                        },
+                                        "margin": "0,0,0,4",
+                                        "textBindingUsesFocus": true,
+                                        "textBinding": {
+                                            "pullFormat": "${AM_Config.CacheOrbitDistance}",
+                                            "pushFormat": [
+                                                "AM_Config.CacheOrbitDistance:Set[",
+                                                "]"
+                                            ]
+                                        }
+                                    },
+                                    {
+                                        "type": "textblock",
+                                        "text": "Skip loot after abyss minute:",
+                                        "margin": "0,2,0,1"
+                                    },
+                                    {
+                                        "type": "textbox",
+                                        "name": "am_skiploot",
+                                        "width": 200,
+                                        "height": 26,
+                                        "borderThickness": 1,
+                                        "borderBrush": "white",
+                                        "backgroundBrush": {
+                                            "color": "#111111"
+                                        },
+                                        "margin": "0,0,0,4",
+                                        "textBindingUsesFocus": true,
+                                        "textBinding": {
+                                            "pullFormat": "${AM_Config.SkipLootAfterMin}",
+                                            "pushFormat": [
+                                                "AM_Config.SkipLootAfterMin:Set[",
+                                                "]"
+                                            ]
+                                        }
+                                    },
+                                    {
+                                        "type": "textblock",
+                                        "text": "--- TARGETING (comma-separated) ---",
+                                        "color": "#4FC3F7",
+                                        "margin": "0,6,0,4"
+                                    },
+                                    {
+                                        "type": "textblock",
+                                        "text": "Priority target name parts:",
+                                        "margin": "0,2,0,1"
+                                    },
+                                    {
+                                        "type": "textbox",
+                                        "name": "am_priority",
+                                        "width": 295,
+                                        "height": 26,
+                                        "borderThickness": 1,
+                                        "borderBrush": "white",
+                                        "backgroundBrush": {
+                                            "color": "#111111"
+                                        },
+                                        "margin": "0,0,0,4",
+                                        "textBindingUsesFocus": true,
+                                        "textBinding": {
+                                            "pullFormat": "${AM_Config.PriorityTargets}",
+                                            "pushFormat": [
+                                                "AM_Config.PriorityTargets:Set[\"",
+                                                "\"]"
+                                            ]
+                                        }
+                                    },
+                                    {
+                                        "type": "textblock",
+                                        "text": "Ignore (never lock) name parts:",
+                                        "margin": "0,2,0,1"
+                                    },
+                                    {
+                                        "type": "textbox",
+                                        "name": "am_ignore",
+                                        "width": 295,
+                                        "height": 26,
+                                        "borderThickness": 1,
+                                        "borderBrush": "white",
+                                        "backgroundBrush": {
+                                            "color": "#111111"
+                                        },
+                                        "margin": "0,0,0,4",
+                                        "textBindingUsesFocus": true,
+                                        "textBinding": {
+                                            "pullFormat": "${AM_Config.IgnoreTargets}",
+                                            "pushFormat": [
+                                                "AM_Config.IgnoreTargets:Set[\"",
+                                                "\"]"
+                                            ]
+                                        }
+                                    },
+                                    {
+                                        "type": "textblock",
+                                        "text": "Drones avoid name parts:",
+                                        "margin": "0,2,0,1"
+                                    },
+                                    {
+                                        "type": "textbox",
+                                        "name": "am_droneavoid",
+                                        "width": 295,
+                                        "height": 26,
+                                        "borderThickness": 1,
+                                        "borderBrush": "white",
+                                        "backgroundBrush": {
+                                            "color": "#111111"
+                                        },
+                                        "margin": "0,0,0,4",
+                                        "textBindingUsesFocus": true,
+                                        "textBinding": {
+                                            "pullFormat": "${AM_Config.DroneAvoidTargets}",
+                                            "pushFormat": [
+                                                "AM_Config.DroneAvoidTargets:Set[\"",
+                                                "\"]"
+                                            ]
+                                        }
+                                    }
+                                ]
+                            }
+                        ]
+                    },
+                    {
+                        "type": "stackpanel",
+                        "orientation": "horizontal",
+                        "margin": "0,0,0,4",
+                        "children": [
+                            {
+                                "type": "button",
+                                "content": "Save Config",
+                                "width": 130,
+                                "height": 28,
+                                "margin": "0,0,6,6",
+                                "eventHandlers": {
+                                    "onPress": {
+                                        "type": "method",
+                                        "object": "AM_UI",
+                                        "method": "OnSave"
+                                    }
+                                }
+                            },
+                            {
+                                "type": "button",
+                                "content": "Start",
+                                "width": 130,
+                                "height": 28,
+                                "margin": "0,0,6,6",
+                                "eventHandlers": {
+                                    "onPress": {
+                                        "type": "method",
+                                        "object": "AM_UI",
+                                        "method": "OnStart"
+                                    }
+                                }
+                            },
+                            {
+                                "type": "button",
+                                "content": "Stop (after run)",
+                                "width": 150,
+                                "height": 28,
+                                "margin": "0,0,6,6",
+                                "eventHandlers": {
+                                    "onPress": {
+                                        "type": "method",
+                                        "object": "AM_UI",
+                                        "method": "OnStop"
+                                    }
+                                }
+                            }
+                        ]
+                    },
+                    {
+                        "type": "textblock",
+                        "name": "am_stats",
+                        "color": "#9CCC65",
+                        "margin": "0,0,0,4",
+                        "textBinding": {
+                            "pullFormat": "${AM_UI.StatsText}"
+                        }
+                    },
+                    {
+                        "type": "textbox",
+                        "name": "am_log",
+                        "multiline": true,
+                        "readOnly": true,
+                        "width": 1260,
+                        "height": 110,
+                        "borderThickness": 1,
+                        "borderBrush": {
+                            "color": "#555555"
+                        },
+                        "backgroundBrush": {
+                            "color": "#0a0a0a"
+                        },
+                        "margin": "0,2,0,0",
+                        "contentContainer": {
+                            "type": "scrollviewer",
+                            "verticalScrollBarVisibility": "auto",
+                            "acceptsMouseFocus": false
+                        }
+                    }
+                ]
+            }
+        }
+    ]
+}

@@ -5,7 +5,24 @@ Current Dev: Lost in Space ( isxgames Discord )
 Start script: Run AbyssalMonkey
 End Script: End AbyssalMonkey
 
-Current Version 1.4.7
+Current Version 2.1
+2.1 - Review fixes + features:
+      UI bindings fixed (AM_Config / AM_UI globals, two-way pull/push) - v2.0 saved NULL/0 into the config
+      Config load/save validated (NULL / out-of-range values fall back to defaults)
+      UI refreshes no longer call/wait inside methods (serviced by the main loop)
+      Drone refill math fixed (uses real drone volume)
+      Cache wreck looting fixed (entity:Open) - regression from 1.4.8
+      Verified warp / undock / dock / abyss entry / room transitions, every wait has a timeout
+      State machine with FAULT safety path (always tries to dock); Stop now finishes the run and docks
+      Repair via RepairShop:RepairAll, modal confirmation instead of blind Enter (Enter kept as fallback)
+      Stricter local standings check (any negative standing, suspects, criminals) also at the filament spot
+      HP thresholds (MinShieldPct / MinArmorPct), abyss timer (skip loot late), 12 min combat timeout
+      Priority / ignore / drone-avoid target lists, broad NPC targeting by category, lock cap from ship/char
+      Drone relaunch + idle re-engage restored, cache orbit restored (CacheOrbitDistance)
+      MaxRuns (0 = unlimited) replaces the old _LoopAmt, run stats shown in the UI
+      Booster timing: ISXEVE cannot read booster status, so the script tracks it (BoosterName / BoosterMinutes)
+      Upwell structure docking supported (Me.InStation instead of Me.InSpace)
+2.0 - Rewrite into modules with LGUI2 UI and per-character XML config (not released)
 1.4.8 - Fixed Drone stacking
 1.4.7 - Added more config stuff for Bookmarks
 1.4.6 - Changed name from Abyss.iss to AbyssalMonkey.iss
