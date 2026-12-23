@@ -310,6 +310,18 @@ objectdef obj_Config
         return ${Math.Calc64[${LastBoosterTime}+(${BoosterMinutes}*60)-${Time.Timestamp}]}
     }
 
+    ; Short form for the top status line
+    member:string BoosterShort()
+    {
+        variable int64 left
+        if !${This.BoosterEnabled}
+            return "off"
+        left:Set[${This.BoosterSecondsLeft}]
+        if ${left} <= 0
+            return "due"
+        return "${Math.Calc64[(${left}+59)/60]}m"
+    }
+
     member:string BoosterStatus()
     {
         variable int64 left
@@ -348,6 +360,10 @@ objectdef obj_UI
     variable bool PendingItems     = FALSE
     variable bool PendingBookmarks = FALSE
     variable bool PendingSuggest   = FALSE
+    variable bool PendingStart     = FALSE
+    ; Combobox lists on tabs that are not shown may not exist yet; selection is retried
+    variable bool PendingSelect    = FALSE
+    variable int  SelectRetries    = 0
 
     ; Status / stats
     variable string State      = "IDLE"
@@ -419,12 +435,13 @@ objectdef obj_UI
         variable int avg = 0
         if ${RunsCompleted} > 0
             avg:Set[${Math.Calc[${TotalRunSec}/${RunsCompleted}].Int}]
-        s:Set["State: ${State} | Runs: ${RunsCompleted}"]
+        s:Set["State: ${State} | Runs ${RunsCompleted}"]
         if ${AM_Config.MaxRuns} > 0
             s:Concat[" / ${AM_Config.MaxRuns}"]
-        s:Concat[" | Rooms: ${RoomsCleared} | Last run: ${LastRunSec}s | Avg: ${avg}s | Faults: ${Faults}"]
+        s:Concat[" | Rooms ${RoomsCleared} | Last ${LastRunSec}s | Avg ${avg}s | Faults ${Faults}"]
         if ${InAbyss} && ${AbyssStartMs} > 0
-            s:Concat[" | Abyss time: ${Math.Calc[(${LavishScript.RunningTime}-${AbyssStartMs})/1000].Int}s"]
+            s:Concat[" | Abyss: ${Math.Calc[(${LavishScript.RunningTime}-${AbyssStartMs})/1000].Int}s"]
+        s:Concat[" | Booster: ${AM_Config.BoosterShort}"]
         return "${s~}"
     }
 
@@ -508,24 +525,15 @@ objectdef obj_UI
         This:Log["Booster timer reset - a dose is due at the next check."]
     }
 
+    ; UI thread: never call ISXEVE here - ui_Service detects slots, validates and starts
     method OnStart()
     {
-        variable string err
         if ${Running}
         {
             This:Log["Already running!"]
             return
         }
-        err:Set["${AM_Config.ValidationError~}"]
-        if ${err.NotNULLOrEmpty}
-        {
-            This:Log["Cannot start: ${err~}"]
-            return
-        }
-        AM_Config:Save
-        StopRequested:Set[FALSE]
-        Running:Set[TRUE]
-        This:Log["Starting..."]
+        PendingStart:Set[TRUE]
     }
 
     method OnStop()
@@ -569,6 +577,108 @@ objectdef obj_Ship
         if !${MyShip.Module[${slot}].IsOnline}
             return FALSE
         return TRUE
+    }
+
+    ; ---- slot auto-detection (no waits: safe from methods/atoms) ----
+    ; Classify a fitted module's item group: "weapon", "prop", "hardener" or ""
+    member:string SlotKind(string grp)
+    {
+        if !${grp.NotNULLOrEmpty}
+            return ""
+        if ${grp.Find["Missile Launcher"]} && !${grp.Find["Defender"]} && !${grp.Find["Bomb"]}
+            return "weapon"
+        if ${grp.Equal["Energy Weapon"]} || ${grp.Equal["Hybrid Weapon"]} || ${grp.Equal["Projectile Weapon"]} || ${grp.Equal["Precursor Weapon"]} || ${grp.Equal["Vorton Projector"]}
+            return "weapon"
+        if ${grp.Equal["Propulsion Module"]}
+            return "prop"
+        if ${grp.Equal["Shield Hardener"]} || ${grp.Equal["Armor Hardener"]} || ${grp.Equal["Armor Resistance Shift Hardener"]}
+            return "hardener"
+        return ""
+    }
+
+    ; TRUE if the slot holds a fitted module of the given kind
+    member:bool SlotMatches(string slot, string kind)
+    {
+        if !${slot.NotNULLOrEmpty}
+            return FALSE
+        if !${MyShip.Module[${slot}](exists)}
+            return FALSE
+        return ${This.SlotKind["${MyShip.Module[${slot}].ToItem.Group~}"].Equal["${kind~}"]}
+    }
+
+    member:string SlotDesc(string slot)
+    {
+        if !${slot.NotNULLOrEmpty}
+            return "none"
+        return "${slot~} (${MyShip.Module[${slot}].ToItem.Name~})"
+    }
+
+    ; Fill WeaponSlot / PropSlot / Hard1Slot / Hard2Slot from the active ship's fitting.
+    ; overwrite=FALSE: keep saved slots that still hold the right kind of module, fill the rest.
+    ; overwrite=TRUE : replace everything with what is fitted now.
+    method DetectSlots(bool overwrite)
+    {
+        variable index:module mods
+        variable index:string hards
+        variable int i
+        variable string grp
+        variable string slot
+        variable string kind
+        variable string weapon = ""
+        variable string prop = ""
+        variable string h1 = ""
+        variable string h2 = ""
+
+        MyShip:GetModules[mods]
+        if ${mods.Used} <= 0
+        {
+            AM_UI:Log["Slot detect: no fitted modules found (in a capsule?) - slots left unchanged."]
+            return
+        }
+
+        for (i:Set[1]; ${i} <= ${mods.Used}; i:Inc)
+        {
+            grp:Set["${mods.Get[${i}].ToItem.Group~}"]
+            slot:Set["${mods.Get[${i}].ToItem.Slot~}"]
+            kind:Set["${This.SlotKind["${grp~}"]}"]
+            if !${kind.NotNULLOrEmpty}
+                continue
+            if !${AM_Config.SlotOK["${slot~}"]} || !${slot.NotNULLOrEmpty}
+            {
+                AM_UI:Log["Slot detect: skipped ${mods.Get[${i}].ToItem.Name~} - unexpected slot name '${slot~}'."]
+                continue
+            }
+            if ${kind.Equal[weapon]} && !${weapon.NotNULLOrEmpty}
+                weapon:Set["${slot~}"]
+            elseif ${kind.Equal[prop]} && !${prop.NotNULLOrEmpty}
+                prop:Set["${slot~}"]
+            elseif ${kind.Equal[hardener]}
+                hards:Insert["${slot~}"]
+        }
+
+        if ${overwrite} || !${This.SlotMatches["${AM_Config.WeaponSlot~}",weapon]}
+            AM_Config.WeaponSlot:Set["${weapon~}"]
+        if ${overwrite} || !${This.SlotMatches["${AM_Config.PropSlot~}",prop]}
+            AM_Config.PropSlot:Set["${prop~}"]
+
+        ; Hardeners: keep valid saved ones (unless overwriting), then fill gaps without duplicates
+        if !${overwrite} && ${This.SlotMatches["${AM_Config.Hard1Slot~}",hardener]}
+            h1:Set["${AM_Config.Hard1Slot~}"]
+        if !${overwrite} && ${This.SlotMatches["${AM_Config.Hard2Slot~}",hardener]} && !${AM_Config.Hard2Slot.Equal["${h1~}"]}
+            h2:Set["${AM_Config.Hard2Slot~}"]
+        for (i:Set[1]; ${i} <= ${hards.Used}; i:Inc)
+        {
+            if ${hards.Get[${i}].Equal["${h1~}"]} || ${hards.Get[${i}].Equal["${h2~}"]}
+                continue
+            if !${h1.NotNULLOrEmpty}
+                h1:Set["${hards.Get[${i}]~}"]
+            elseif !${h2.NotNULLOrEmpty}
+                h2:Set["${hards.Get[${i}]~}"]
+        }
+        AM_Config.Hard1Slot:Set["${h1~}"]
+        AM_Config.Hard2Slot:Set["${h2~}"]
+
+        AM_UI:Log["Slots: Weapon ${This.SlotDesc["${AM_Config.WeaponSlot~}"]} | Prop ${This.SlotDesc["${AM_Config.PropSlot~}"]} | Hard1 ${This.SlotDesc["${AM_Config.Hard1Slot~}"]} | Hard2 ${This.SlotDesc["${AM_Config.Hard2Slot~}"]}"]
     }
 
     method EnsureActive(string slot)
@@ -658,6 +768,29 @@ objectdef obj_Targeting
     member:bool IsDroneAvoid(string entName)
     {
         return ${This.NameInList["${entName~}","${AM_Config.DroneAvoidTargets~}"]}
+    }
+
+    ; Active-target preference (lower = better):
+    ;   1 priority in missile range, 2 any in missile range,
+    ;   3 priority in drone range,   4 anything else (nearest wins)
+    ; missileRange = 0 when no usable weapon is fitted.
+    member:int Tier(int64 id, float missileRange)
+    {
+        variable float d
+        variable bool prio
+        if !${Entity[${id}](exists)}
+            return 99
+        d:Set[${Entity[${id}].Distance}]
+        prio:Set[${This.IsPriority["${Entity[${id}].Name~}"]}]
+        if ${missileRange} > 0 && ${d} <= ${missileRange}
+        {
+            if ${prio}
+                return 1
+            return 2
+        }
+        if ${prio} && ${d} <= ${AM_Config.DroneRange}
+            return 3
+        return 4
     }
 
     ; Hostile = known abyssal NPC group, or (BroadTargeting) any NPC of category
@@ -904,11 +1037,93 @@ function ui_Service()
         AM_UI.PendingBookmarks:Set[FALSE]
         call ui_RefreshBookmarks
     }
+    if ${AM_UI.PendingStart}
+    {
+        AM_UI.PendingStart:Set[FALSE]
+        call ui_DoStart
+    }
     if ${AM_UI.PendingSuggest}
     {
         AM_UI.PendingSuggest:Set[FALSE]
         call helper_SuggestAmmoRange "${AM_Config.Ammo~}"
+        call helper_UpdateDroneRange
     }
+    if ${AM_UI.PendingSelect}
+        call ui_ApplySelections
+}
+
+; Start request from the UI: runs in the script thread so ISXEVE calls are safe
+function ui_DoStart()
+{
+    variable string err
+    if ${AM_UI.Running}
+        return
+    AM_Ship:DetectSlots[TRUE]
+    err:Set["${AM_Config.ValidationError~}"]
+    if ${err.NotNULLOrEmpty}
+    {
+        AM_UI:Log["Cannot start: ${err~}"]
+        return
+    }
+    AM_Config:Save
+    AM_UI.StopRequested:Set[FALSE]
+    AM_UI.Running:Set[TRUE]
+    AM_UI:Log["Starting..."]
+}
+
+; No-wait selection attempt. TRUE = done (selected, nothing to select, or value not in a loaded list)
+function:bool ui_TrySelect(string listName, string text)
+{
+    variable int i
+    if !${text.NotNULLOrEmpty}
+        return TRUE
+    if !${LGUI2.Element[${listName}](exists)}
+        return FALSE
+    if ${LGUI2.Element[${listName}].ItemCount} <= 0
+        return FALSE
+    for (i:Set[1]; ${i} <= ${LGUI2.Element[${listName}].ItemCount}; i:Inc)
+    {
+        if ${LGUI2.Element[${listName}].Item[${i}].Data.Get[text].Equal["${text~}"]}
+        {
+            LGUI2.Element[${listName}]:SetItemSelected[${i},TRUE]
+            return TRUE
+        }
+    }
+    return TRUE
+}
+
+; Retries selections for combos whose lists were not available yet (e.g. on another tab).
+; Called from ui_Service; gives up after ~600 attempts.
+function ui_ApplySelections()
+{
+    variable bool allDone = TRUE
+    variable string booster = "(none)"
+
+    if ${AM_Config.BoosterName.NotNULLOrEmpty}
+        booster:Set["${AM_Config.BoosterName~}"]
+
+    call ui_TrySelect am_filament_list "${AM_Config.Filament~}"
+    if !${Return}
+        allDone:Set[FALSE]
+    call ui_TrySelect am_bmabyss_list "${AM_Config.BMAbyss~}"
+    if !${Return}
+        allDone:Set[FALSE]
+    call ui_TrySelect am_bmhome_list "${AM_Config.BMHome~}"
+    if !${Return}
+        allDone:Set[FALSE]
+    call ui_TrySelect am_ammo_list "${AM_Config.Ammo~}"
+    if !${Return}
+        allDone:Set[FALSE]
+    call ui_TrySelect am_drones_list "${AM_Config.Drones~}"
+    if !${Return}
+        allDone:Set[FALSE]
+    call ui_TrySelect am_booster_list "${booster~}"
+    if !${Return}
+        allDone:Set[FALSE]
+
+    AM_UI.SelectRetries:Inc
+    if ${allDone} || ${AM_UI.SelectRetries} > 600
+        AM_UI.PendingSelect:Set[FALSE]
 }
 
 ; Select an entry in a combobox's popup listbox once its items have loaded
@@ -918,8 +1133,8 @@ function ui_SelectByText(string listName, string text)
     variable int tries
     if !${text.NotNULLOrEmpty}
         return
-    ; Items load asynchronously from itemsBinding: wait up to 3s
-    for (tries:Set[0]; ${tries} < 30; tries:Inc)
+    ; Items load asynchronously from itemsBinding: wait up to 1s, then leave it to ui_ApplySelections
+    for (tries:Set[0]; ${tries} < 10; tries:Inc)
     {
         if ${LGUI2.Element[${listName}](exists)} && ${LGUI2.Element[${listName}].ItemCount} > 0
             break
@@ -999,6 +1214,8 @@ function ui_RefreshItems()
         call ui_SelectByText am_booster_list "${AM_Config.BoosterName~}"
     else
         call ui_SelectByText am_booster_list "(none)"
+    AM_UI.SelectRetries:Set[0]
+    AM_UI.PendingSelect:Set[TRUE]
     AM_UI:Log["Item lists refreshed (filaments ${AM_UI.FilamentList.Names.Used}, ammo ${AM_UI.AmmoList.Names.Used}, drones ${AM_UI.DroneList.Names.Used}, boosters ${Math.Calc[${AM_UI.BoosterList.Names.Used}-1].Int})."]
 }
 
@@ -1019,6 +1236,8 @@ function ui_RefreshBookmarks()
     AM_UI.BookmarkList:Rebuild
     call ui_SelectByText am_bmabyss_list "${AM_Config.BMAbyss~}"
     call ui_SelectByText am_bmhome_list "${AM_Config.BMHome~}"
+    AM_UI.SelectRetries:Set[0]
+    AM_UI.PendingSelect:Set[TRUE]
     AM_UI:Log["Bookmark list refreshed (${AM_UI.BookmarkList.Names.Used} in-system)."]
 }
 
@@ -1034,6 +1253,20 @@ function helper_SuggestAmmoRange(string ammoName)
         weaponRange:Set[${Math.Calc[${MyShip.Module[${AM_Config.WeaponSlot}].OptimalRange}+${MyShip.Module[${AM_Config.WeaponSlot}].AccuracyFalloff}].Int}]
         if ${weaponRange} > 0
             suggested:Set[${weaponRange}]
+    }
+
+    ; Missile launchers have no OptimalRange: use the loaded charge's
+    ; MaxVelocity x MaxFlightTime (modulecharge members, ISXEVEChanges).
+    ; This already reflects the loaded ammo, so skip the ammo-name modifier.
+    if ${weaponRange} <= 0 && ${AM_Ship.ModuleUsable["${AM_Config.WeaponSlot~}"]} && ${MyShip.Module[${AM_Config.WeaponSlot}].Charge(exists)}
+    {
+        weaponRange:Set[${Math.Calc[${MyShip.Module[${AM_Config.WeaponSlot}].Charge.MaxVelocity}*${MyShip.Module[${AM_Config.WeaponSlot}].Charge.MaxFlightTime}].Int}]
+        if ${weaponRange} > 0
+        {
+            AM_Config.AmmoRange:Set[${weaponRange}]
+            AM_UI:Log["Suggested ammo engage range: ${weaponRange} m from loaded ${MyShip.Module[${AM_Config.WeaponSlot}].Charge.Type} (velocity x flight time). Edit to override, then Save."]
+            return
+        }
     }
 
     if ${weaponRange} <= 0
@@ -1067,8 +1300,63 @@ function helper_SuggestAmmoRange(string ammoName)
     if ${suggested} < 5000
         suggested:Set[5000]
 
+    ; Only a rough table guess is available (e.g. docked: ISXEVE returns no module
+    ; Charge in station). Never let a guess overwrite a range the user already set.
+    if ${weaponRange} <= 0 && ${AM_Config.AmmoRange} > 0
+    {
+        AM_UI:Log["Suggest: launcher stats are not readable here (docked?). Keeping your ${AM_Config.AmmoRange} m. The real range is read and logged when you enter the abyss."]
+        return
+    }
+
     AM_Config.AmmoRange:Set[${suggested}]
-    AM_UI:Log["Suggested ammo engage range: ${suggested} m (edit the field to override, then Save)."]
+    if ${weaponRange} <= 0
+        AM_UI:Log["Suggested ammo engage range: ${suggested} m - ROUGH ESTIMATE (no weapon stats; load ammo in the launcher and press Suggest again). Edit to override, then Save."]
+    else
+        AM_UI:Log["Suggested ammo engage range: ${suggested} m (edit the field to override, then Save)."]
+}
+
+
+; In space only: set the engage range to the loaded missile's real range
+; (MaxVelocity x MaxFlightTime). ISXEVE reports these with skills and ship
+; bonuses applied (verified in-game: 31640 m vs 32 km shown by the client).
+; ISXEVE returns no module Charge in station, so this runs after undock and
+; again on abyss entry. Turrets (OptimalRange > 0) are left alone.
+function helper_UpdateMissileRange()
+{
+    variable int measured
+    if !${AM_Ship.ModuleUsable["${AM_Config.WeaponSlot~}"]}
+        return
+    if ${MyShip.Module[${AM_Config.WeaponSlot}].OptimalRange} > 0
+        return
+    if !${MyShip.Module[${AM_Config.WeaponSlot}].Charge(exists)}
+        return
+    measured:Set[${Math.Calc[${MyShip.Module[${AM_Config.WeaponSlot}].Charge.MaxVelocity}*${MyShip.Module[${AM_Config.WeaponSlot}].Charge.MaxFlightTime}].Int}]
+    if ${measured} < 5000 || ${measured} > 250000
+        return
+    if ${measured} == ${AM_Config.AmmoRange}
+        return
+    AM_UI:Log["Missile range from game: ${measured} m (${MyShip.Module[${AM_Config.WeaponSlot}].Charge.Type~}) - engage range updated from ${AM_Config.AmmoRange} m."]
+    AM_Config.AmmoRange:Set[${measured}]
+    AM_Config:Save
+}
+
+
+; Set DroneRange to the character's drone control distance (character
+; attribute, ISXEVEChanges 'character' DroneControlDistance). Run in space.
+; NOTE: verify in-game that this includes Drone Link Augmentor bonuses.
+function helper_UpdateDroneRange()
+{
+    variable int measured
+    if !${Me.DroneControlDistance(exists)}
+        return
+    measured:Set[${Me.DroneControlDistance.Int}]
+    if ${measured} < 5000 || ${measured} > 300000
+        return
+    if ${measured} == ${AM_Config.DroneRange}
+        return
+    AM_UI:Log["Drone control range from game: ${measured} m - drone range updated from ${AM_Config.DroneRange} m."]
+    AM_Config.DroneRange:Set[${measured}]
+    AM_Config:Save
 }
 
 
@@ -1437,6 +1725,8 @@ function:bool nav_Undock()
         {
             wait 40
             AM_UI:Log["Undocked."]
+            call helper_UpdateMissileRange
+            call helper_UpdateDroneRange
             return TRUE
         }
         AM_UI:Log["Undock attempt ${attempt} timed out - retrying."]
@@ -1723,6 +2013,9 @@ function drones_Manage()
         return
     if ${AM_Target.IsDroneAvoid["${Me.ActiveTarget.Name~}"]}
         return
+    ; Drones ignore orders beyond control range - wait until the target is in reach
+    if ${Me.ActiveTarget.Distance} > ${AM_Config.DroneRange}
+        return
 
     Me:GetActiveDrones[drones]
     for (i:Set[1]; ${i} <= ${drones.Used}; i:Inc)
@@ -1756,6 +2049,10 @@ function combat_Tick()
     variable int lockCount
     variable float lockRange
     variable int64 best = 0
+    variable int bestTier = 99
+    variable float bestDist = 0
+    variable int tier
+    variable float missileRange = 0
 
     ; --- LOCKS ---
     maxLocks:Set[${Me.MaxLockedTargets}]
@@ -1794,19 +2091,27 @@ function combat_Tick()
         }
     }
 
-    ; --- ACTIVE TARGET (priority first, else first hostile lock) ---
+    ; --- ACTIVE TARGET (by reach: see obj_Targeting.Tier; nearest within a tier) ---
+    if ${AM_Ship.ModuleUsable["${AM_Config.WeaponSlot~}"]}
+        missileRange:Set[${AM_Config.AmmoRange}]
     Me:GetTargets[locked]
     for (i:Set[1]; ${i} <= ${locked.Used}; i:Inc)
     {
         if !${AM_Target.IsHostile[${locked.Get[${i}].ID}]}
             continue
-        if ${AM_Target.IsPriority["${locked.Get[${i}].Name~}"]}
+        tier:Set[${AM_Target.Tier[${locked.Get[${i}].ID},${missileRange}]}]
+        if ${tier} < ${bestTier} || (${tier} == ${bestTier} && ${locked.Get[${i}].Distance} < ${bestDist})
         {
             best:Set[${locked.Get[${i}].ID}]
-            break
+            bestTier:Set[${tier}]
+            bestDist:Set[${locked.Get[${i}].Distance}]
         }
-        if ${best} == 0
-            best:Set[${locked.Get[${i}].ID}]
+    }
+    ; Keep the current active target if it is as good as the best (avoids flip-flopping)
+    if ${best} != 0 && ${Me.ActiveTarget(exists)} && ${Me.ActiveTarget.IsLockedTarget} && ${AM_Target.IsHostile[${Me.ActiveTarget.ID}]}
+    {
+        if ${AM_Target.Tier[${Me.ActiveTarget.ID},${missileRange}]} <= ${bestTier}
+            best:Set[${Me.ActiveTarget.ID}]
     }
 
     if ${best} != 0 && ${Entity[${best}](exists)}
@@ -2268,6 +2573,8 @@ function:bool abyss_Run()
     if ${AM_UI.AbyssStartMs} == 0
         AM_UI.AbyssStartMs:Set[${LavishScript.RunningTime}]
     LowHPWarned:Set[FALSE]
+    call helper_UpdateMissileRange
+    call helper_UpdateDroneRange
 
     ; Normal tiers have 3 pockets; cap at 6 for safety
     while ${room} < 6
@@ -2339,6 +2646,7 @@ function main()
     AM_Config:Load
     AM_UI:Load
     EVE:RefreshBookmarks
+    AM_Ship:DetectSlots[TRUE]
     AM_UI:Log["AbyssalMonkey v2.1 - Ready. Configure settings and press Start."]
 
     while !${AM_UI.Quit}

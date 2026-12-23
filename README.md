@@ -14,8 +14,12 @@ The fit.txt file shows the fit I recommend using, including implants.
 ## Setup (in the window)
 - Make in-system bookmarks for your home station and your abyssal filament spot, then press **Refresh Bookmarks** and pick them.
 - Press **Refresh Items** to fill the filament / ammo / drone / booster lists from your cargo and station hangar.
-- Module slots: put the (grouped) launchers in the weapon slot, e.g. `HiSlot0`. Group all launchers into the first one.
-- Set ranges, Max runs (0 = unlimited), HP thresholds and targeting lists, then **Save Config** and **Start**.
+- Module slots are detected automatically from your fitting when the script loads and on **Start**
+  (weapon, prop mod, up to two active hardeners). The log shows what was found. **Group all launchers** in-game,
+  because the script activates one weapon slot.
+- Missile engage range and drone control range are read from the game (skills and modules included)
+  after each undock. You can also press **Suggest** while in space. Turret range is left to you.
+- Set Max runs (0 = unlimited), Max runs (0 = unlimited), HP thresholds and targeting lists, then **Save Config** and **Start**.
 - Settings are saved to `<CharacterName>_AM.xml` next to the script.
 - **Stop** finishes the current run, docks, and then stops. It never leaves the ship idle in space.
 
