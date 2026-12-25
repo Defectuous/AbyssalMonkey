@@ -2188,6 +2188,92 @@ function combat_HPCheck()
 
 
 ; ==============================================================
+; ABYSS -- CONFIRM FILAMENT WINDOW
+; The window exists before its buttons are built, so poll for the button.
+; Returns TRUE once the window closed or the trace appeared.
+; ==============================================================
+
+; Returns the index of the button whose text or name is "Activate", else 0
+function:int abyss_FindActivateButton(string caption)
+{
+    variable int i
+    variable int count
+    count:Set[${EVEWindow[ByCaption,"${caption~}"].NumButtons}]
+    for (i:Set[1]; ${i} <= ${count}; i:Inc)
+    {
+        if ${EVEWindow[ByCaption,"${caption~}"].Button[${i}].Text.Find[Activate]}
+            return ${i}
+        if ${EVEWindow[ByCaption,"${caption~}"].Button[${i}].Name.Find[Activate]}
+            return ${i}
+    }
+    return 0
+}
+
+function:bool abyss_ConfirmFilament()
+{
+    variable string caption = "${AM_Config.Filament~}"
+    variable int startMs = ${LavishScript.RunningTime}
+    variable int presses = 0
+    variable int btn
+    variable int i
+    variable bool pressed
+
+    wait 50 ${EVEWindow[ByCaption,"${caption~}"](exists)}
+    if !${EVEWindow[ByCaption,"${caption~}"](exists)}
+    {
+        AM_UI:Log["Filament window '${caption~}' did not open."]
+        call helper_ConfirmModal 10
+        return ${Return}
+    }
+
+    ; Up to 20s, max 3 presses
+    while ${Math.Calc[${LavishScript.RunningTime}-${startMs}]} < 20000 && ${presses} < 3
+    {
+        pressed:Set[FALSE]
+        call abyss_FindActivateButton "${caption~}"
+        btn:Set[${Return}]
+        if ${btn} > 0
+        {
+            EVEWindow[ByCaption,"${caption~}"].Button[${btn}]:Press
+            pressed:Set[TRUE]
+        }
+        elseif ${EVEWindow[ByCaption,"${caption~}"].Button[Activate](exists)}
+        {
+            EVEWindow[ByCaption,"${caption~}"].Button[Activate]:Press
+            pressed:Set[TRUE]
+        }
+        elseif ${EVEWindow[ByCaption,"${caption~}"].Button[button](exists)}
+        {
+            EVEWindow[ByCaption,"${caption~}"].Button[button]:Press
+            pressed:Set[TRUE]
+        }
+
+        if ${pressed}
+        {
+            presses:Inc
+            AM_UI:Log["Pressed Activate (attempt ${presses})."]
+            call helper_ConfirmModal 10
+            wait 50 !${EVEWindow[ByCaption,"${caption~}"](exists)}
+        }
+        else
+            wait 5
+
+        if !${EVEWindow[ByCaption,"${caption~}"](exists)}
+            return TRUE
+        call ent_FindByName "Abyssal Trace"
+        if ${Return} != 0
+            return TRUE
+    }
+
+    ; Failed: log what ISXEVE sees in the window
+    AM_UI:Log["Filament window has ${EVEWindow[ByCaption,"${caption~}"].NumButtons} button(s), ${presses} press(es) sent:"]
+    for (i:Set[1]; ${i} <= ${EVEWindow[ByCaption,"${caption~}"].NumButtons}; i:Inc)
+        AM_UI:Log["  button ${i}: name='${EVEWindow[ByCaption,"${caption~}"].Button[${i}].Name~}' text='${EVEWindow[ByCaption,"${caption~}"].Button[${i}].Text~}'"]
+    return FALSE
+}
+
+
+; ==============================================================
 ; ABYSS -- ENTER (filament + trace)
 ; Returns 0 = in abyss, 1 = aborted safely (go home, keep running), 2 = fault
 ; ==============================================================
@@ -2225,16 +2311,10 @@ function:int abyss_Enter()
     }
     InvItems.Get[${idx}]:UseAbyssalFilament
 
-    ; Confirm the activation window (caption = filament name)
-    wait 50 ${EVEWindow[ByCaption,"${AM_Config.Filament~}"](exists)}
-    if ${EVEWindow[ByCaption,"${AM_Config.Filament~}"].Button[button](exists)}
-        EVEWindow[ByCaption,"${AM_Config.Filament~}"].Button[button]:Press
-    else
-    {
-        call helper_ConfirmModal 10
-        if !${Return}
-            AM_UI:Log["WARNING: Filament confirmation window not found - waiting for trace anyway."]
-    }
+    ; Press Activate in the filament window
+    call abyss_ConfirmFilament
+    if !${Return}
+        AM_UI:Log["WARNING: Filament activation not confirmed - waiting for trace anyway."]
 
     ; Wait up to 60s for the Abyssal Trace
     AM_UI:Log["Waiting for Abyssal Trace..."]

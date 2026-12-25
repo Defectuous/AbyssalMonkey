@@ -16,6 +16,7 @@ Current Version 2.1
       Station hangar read waits for the inventory tree after a client restart (lists were empty at load)
       Booster dose time is saved as soon as ConsumeBooster is issued (no repeat dosing on a slow inventory refresh)
       Fixed: UI buttons no longer call ISXEVE from the UI thread (Detect crashed the client)
+      Fixed: filament Activate button was checked once before it was ready; now polled, pressed and verified
 2.1 - Review fixes + features:
       UI bindings fixed (AM_Config / AM_UI globals, two-way pull/push) - v2.0 saved NULL/0 into the config
       Config load/save validated (NULL / out-of-range values fall back to defaults)
